@@ -20,13 +20,30 @@ main{padding:0 20px 40px;max-width:2000px;margin:0 auto}
 input[type=search]{width:210px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mu);font-size:12px;margin:4px 0 12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 #list .na{grid-column:1/-1}
+@media(min-width:640px){#list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1100px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1600px){#list{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ap{display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.id b{font-size:18px;letter-spacing:.5px}.id>span{color:var(--mu);font-size:12px;margin-left:8px}
-.wind{display:flex;align-items:center;gap:10px;margin-top:6px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.hn{display:flex;align-items:baseline;min-width:0}
+.hn b{font-size:18px;letter-spacing:.5px}.hn>span{color:var(--mu);font-size:12px;margin-left:8px}
+.det{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.det .wx,.ap>.wx{margin-top:0}
+.hd .wv{text-align:right}
+.hd .wv small{display:block}
+.rw.to{opacity:.72;border-style:dashed;border-left-style:solid}
+.use{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--mu)}
+.rw.sp{opacity:.5;border-style:dotted;border-left-style:solid}
+.chip.sp{color:var(--mu);border-style:dotted}
+.filters{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:2px 0 10px}
+.fg{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fl{color:var(--mu);font-size:12px}
+.moreRow{flex:1 1 100%}
+.more{font-size:12px;padding:3px 10px;color:var(--mu)}
+.chip{padding:2px 8px;font-size:11px;border-radius:999px}.chip.to{border-color:var(--hi);color:var(--hi)}
+.wind{display:flex;align-items:center;gap:10px}
 .wind svg{flex:none}
 .wv{font-size:15px;font-weight:600}.wv small{display:block;color:var(--mu);font-weight:400;font-size:11px}
 .rwys{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
@@ -58,18 +75,22 @@ input[type=number]{width:80px}
   <div class="bar">
     <input id="q" type="search" placeholder="공항 검색 (ICAO 또는 이름)" aria-label="공항 검색" autocomplete="off">
     <button id="fAll" class="on">전체</button><button id="fKR">한국</button><button id="fJP">일본</button>
-    <select id="sort"><option value="id">ICAO순</option><option value="xw">측풍 작은 순</option><option value="xwd">측풍 강한 순</option></select>
     <button id="reload">METAR 새로고침</button>
   </div>
 </header>
 <main>
+  <div class="filters">
+    <button id="fIcao" class="on">ICAO순</button>
+    <span class="fg"><span class="fl">시정</span><button id="vfDef" class="on">기본값</button><button id="vfBad">시정 나쁜순</button><button id="vfGood">시정 좋은순</button></span>
+    <span class="fg"><span class="fl">측풍</span><button id="xfDef" class="on">기본값</button><button id="xfStrong">측풍 강한순</button><button id="xfWeak">측풍 약한순</button></span>
+  </div>
   <div class="legend">
     <span><i style="background:var(--ok)"></i>측풍 ~10kt</span>
     <span><i style="background:var(--mid)"></i>10–15</span>
     <span><i style="background:var(--hi)"></i>15–20</span>
     <span><i style="background:var(--bad)"></i>20kt 초과 또는 배풍 5kt 초과</span>
-    <span>파란 테두리 = 추천 활주로</span>
-    <span id="st"></span>
+    <span>파란 테두리 = 추천 활주로 (착륙용 기준, 측풍 필터에 따라 강한 쪽/약한 쪽)</span><span>점선 카드 = 이륙용 · 점박이 카드 = 예비 활주로 (맨 뒤)</span>
+    <button id="rst" class="chip">착륙/이륙 활주로 초기화</button><span id="st"></span>
   </div>
 
   <details>
@@ -95,15 +116,15 @@ input[type=number]{width:80px}
 // v = 서편차(°W). rw = 활주로 쌍
 const AP=[
  // 한국
- ["RKSI","인천","KR",8,["15L/33R","15R/33L","16/34"]],
+ ["RKSI","인천","KR",8,["15L/33R","15R/33L","16L/34R","16R/34L"]],
  ["RKSS","김포","KR",8,["14L/32R","14R/32L"]],
  ["RKPC","제주","KR",8,["07/25","13/31"]],
  ["RKPK","김해","KR",8,["18R/36L","18L/36R"]],
  ["RKTU","청주","KR",8,["06L/24R","06R/24L"]],
- ["RKTN","대구","KR",8,["13/31"]],
+ ["RKTN","대구","KR",8,["13L/31R","13R/31L"]],
  ["RKJB","무안","KR",8,["01/19"]],
  ["RKNY","양양","KR",8,["15/33"]],
- ["RKJJ","광주","KR",8,["04/22"]],
+ ["RKJJ","광주","KR",8,["04L/22R","04R/22L"]],
  ["RKPU","울산","KR",8,["18/36"]],
  ["RKJY","여수","KR",8,["17/35"]],
  ["RKTH","포항경주","KR",8,["10/28"]],
@@ -180,32 +201,78 @@ function calc(wd,spd,hdg){
 }
 function cls(x,t){const a=Math.abs(x);if(t<-5||a>20)return"c3";if(a>15)return"c2";if(a>10)return"c1";return"c0"}
 
+// 활주로 용도 기본값: T=이륙용, S=예비(보조)용, 그 외는 전부 착륙용(L). 활주로 끝(번호) 단위
+const DEF={RKSI:{"33L":"T","34R":"T","16L":"T","15R":"T"},RKSS:{"14L":"T","32L":"T"},RKPK:{"36R":"T","18L":"T"},RKPC:{"13":"T","31":"T"},RKTN:{"13L":"S","31R":"S"},RKTU:{"06R":"S","24L":"S"}};
+const OPEN=new Set();
+let VF="def",XF="def";   // 시정 필터(def/bad/good), 측풍 필터(def/strong/weak)
+function effXW(){return XF!=="def"?XF:(VF==="bad"?"strong":VF==="good"?"weak":"def")}
+let OV={};
+try{OV=JSON.parse(localStorage.getItem("fsRW")||"{}")}catch(e){}
+function saveOV(){try{localStorage.setItem("fsRW",JSON.stringify(OV))}catch(e){}}
+function stOf(id,n){return OV[id+":"+n]||(DEF[id]&&DEF[id][n])||"L"}
+const NEXT={L:"T",T:"S",S:"L"},LAB={L:"착륙",T:"이륙",S:"예비"};
+function visM(v){
+  if(v==null)return null;
+  if(v==="CAVOK")return 10000;
+  if(typeof v==="string"){const m=v.slice(2).match(/^(\d+)(?:\/(\d+))?$/);return m?(m[2]?+m[1]/+m[2]:+m[1])*1609:null}
+  return v;
+}
+function groups(list,w){
+  const m=new Map();
+  list.forEach(r=>{
+    const k=[Math.round(r.cross)||0,Math.round(r.head)||0].concat(w.gst?[Math.round(r.gc)||0,Math.round(r.gh)||0]:[]).join("|");
+    if(!m.has(k))m.set(k,{r,names:[],rs:[]});
+    const g=m.get(k);g.names.push(r.n);g.rs.push(r);
+  });
+  return [...m.values()];
+}
+function cardHtml(g,w,info,hasTO){
+  const r=g.r,cr=w.gst?r.gc:r.cross,side=r.cross>0?"우":"좌",k=cls(cr,r.head);
+  const best=g.rs.includes(info.best);
+  const tags=(r.st==="T"?'<span class="tag">이륙</span>':r.st==="S"?'<span class="tag">예비</span>':(hasTO?'<span class="tag">착륙</span>':""))+(best?'<span class="tag">추천</span>':"");
+  return`<div class="rw ${k}${best?" best":""}${r.st==="T"?" to":""}${r.st==="S"?" sp":""}"><b>RWY ${g.names.join(" · ")}</b>${tags}
+    <div class="x">측풍 ${Math.round(r.cross)===0?"":side+" "}${Math.abs(r.cross).toFixed(0)}${w.gst?` (G ${Math.abs(r.gc).toFixed(0)})`:""}kt</div>
+    <div class="t">${r.head>=0?"정풍":"배풍"} ${Math.abs(r.head).toFixed(0)}kt</div></div>`;
+}
+
 function render(){
-  const el=document.getElementById("list");
+  const el=document.getElementById("list"),mode=effXW();
   let rows=AP.filter(a=>(filter==="ALL"||a[2]===filter)&&hit(a,$("q").value)).map(a=>{
     const [id,name,c,v,rws]=a,w=W[id];
     let info=null;
     if(w&&w.dir!=="VRB"){
       const wm=w.mag?w.dir:(w.dir+v)%360;
-      const sp=Math.max(w.spd,w.gst||0);
       const rs=[];
       rws.forEach(p=>ends(p).forEach(e=>{
         const r=calc(wm,w.spd,e.h),g=w.gst?calc(wm,w.gst,e.h):r;
-        rs.push({n:e.n,head:r.head,cross:r.cross,gh:g.head,gc:g.cross});
+        rs.push({n:e.n,pr:p,st:stOf(id,e.n),head:r.head,cross:r.cross,gh:g.head,gc:g.cross});
       }));
-      // 추천: 배풍 최소화 후 측풍(돌풍 포함) 최소
+      // 추천은 착륙용 활주로 중에서만 고름 (전부 이륙용으로 표시했으면 전체에서)
+      const Ls=rs.filter(r=>r.st==="L"),NS=rs.filter(r=>r.st!=="S");
+      const cand=Ls.length?Ls:(NS.length?NS:rs);
       let best=null,bs=1e9;
-      rs.forEach(r=>{const s=Math.abs(r.gc)+(r.gh<0?-r.gh*2:0)-r.head*0.15;if(s<bs){bs=s;best=r}});
-      info={wm,rs,best,minx:Math.abs(best.gc)};
+      if(mode==="strong"){bs=-1e9;cand.forEach(r=>{const sc=Math.abs(r.gc)*1000+r.gh;if(sc>bs){bs=sc;best=r}})}
+      else cand.forEach(r=>{const s=Math.abs(r.gc)+(r.gh<0?-r.gh*2:0)-r.head*0.15;if(s<bs){bs=s;best=r}});
+      info={wm,rs,best,minx:Math.round(Math.abs(best.gc)*10)/10};
     }
-    return{a,w,info};
+    return{a,w,info,vm:w?visM(w.vis):null};
   });
-  const so=document.getElementById("sort").value;
-  if(so==="xw")rows.sort((x,y)=>(x.info?x.info.minx:999)-(y.info?y.info.minx:999));
-  else if(so==="xwd")rows.sort((x,y)=>(y.info?y.info.minx:-1)-(x.info?x.info.minx:-1));
+  rows.sort((x,y)=>{
+    if(VF!=="def"){
+      const a=x.vm,b=y.vm;
+      if(a==null&&b!=null)return 1;if(b==null&&a!=null)return -1;
+      if(a!=null&&b!=null&&a!==b)return VF==="bad"?a-b:b-a;
+    }
+    if(mode!=="def"){
+      const a=x.info?x.info.minx:null,b=y.info?y.info.minx:null;
+      if(a==null&&b!=null)return 1;if(b==null&&a!=null)return -1;
+      if(a!=null&&b!=null&&a!==b)return mode==="strong"?b-a:a-b;
+    }
+    return 0;
+  });
   if(!rows.length){el.innerHTML='<p class="na">검색 결과가 없습니다. ICAO 코드(예: RKSI)나 공항 이름(예: 김포)으로 검색해 보세요.</p>';return}
   el.innerHTML=rows.map(({a,w,info})=>{
-    const [id,name,c]=a;
+    const [id,name,c,v,rws]=a;
     let wh="",rh="";
     if(!w){wh='<div class="na">데이터 없음</div>';}
     else if(w.dir==="VRB"){wh=`<div class="wv">VRB ${w.spd}kt</div>`;rh='<div class="na">풍향 불안정 – 수동 입력으로 풍향을 지정하세요.</div>';}
@@ -213,18 +280,25 @@ function render(){
       const g=w.gst?`G${w.gst}`:"";
       wh=`<div class="wind"><svg width="38" height="38" viewBox="-19 -19 38 38"><circle r="17" fill="none" stroke="#26394a"/><g transform="rotate(${(w.dir+180)%360})"><path d="M0-14L5 6L0 2L-5 6Z" fill="#6cb6ff"/></g></svg>
       <div class="wv">${String(w.dir).padStart(3,"0")}° / ${w.spd}${g}kt<small>${w.mag?"자북 입력값":"진북→자북 "+String(info.wm).padStart(3,"0")+"°"}</small></div></div>`;
-      rh=info.rs.map(r=>{
-        const cr=w.gst?r.gc:r.cross,hd=w.gst?r.gh:r.head;
-        const side=r.cross>0?"우":"좌";
-        const k=cls(cr,r.head);
-        return`<div class="rw ${k}${r===info.best?" best":""}"><b>RWY ${r.n}</b>${r===info.best?'<span class="tag">추천</span>':""}
-        <div class="x">측풍 ${side} ${Math.abs(r.cross).toFixed(0)}${w.gst?` (G ${Math.abs(r.gc).toFixed(0)})`:""}kt</div>
-        <div class="t">${r.head>=0?"정풍":"배풍"} ${Math.abs(r.head).toFixed(0)}kt</div></div>`;
-      }).join("");
+      const Lr=info.rs.filter(r=>r.st==="L"),Tr=info.rs.filter(r=>r.st==="T"),Sr=info.rs.filter(r=>r.st==="S"),hasTO=Tr.length+Sr.length>0;
+      const xwv=g=>Math.round(Math.abs(w.gst?g.r.gc:g.r.cross)),hdv=g=>Math.round(w.gst?g.r.gh:g.r.head);
+      const cmp=mode==="strong"?(x,y)=>xwv(y)-xwv(x)||hdv(y)-hdv(x):mode==="weak"?(x,y)=>xwv(x)-xwv(y)||hdv(y)-hdv(x):(x,y)=>y.r.head-x.r.head;
+      const gl=groups(Lr,w).sort(cmp),ge=[...groups(Tr,w),...groups(Sr,w)];
+      const card=g=>cardHtml(g,w,info,hasTO);
+      if(!gl.length)rh=ge.map(card).join("");   // 착륙용이 하나도 없으면 전부 보여 줌
+      else{
+        rh=gl.map(card).join("");
+        if(ge.length){
+          const op=OPEN.has(id);
+          rh+=`<div class="moreRow"><button class="more" data-o="${id}">이륙·예비 활주로 ${op?"접기":"보기"} (${ge.length})</button></div>`;
+          if(op)rh+=ge.map(card).join("");
+        }
+      }
     }
     const ob=w&&w.obs?fmtObs(w.obs):null;
     const wx=w&&(w.tmp!=null||w.qnh||w.vis!=null||ob)?`<div class="wx">기온 <b>${w.tmp!=null?w.tmp+"°C":"-"}</b> &nbsp;·&nbsp; QNH <b>${w.qnh||"-"}</b> hPa${w.qnh?` (${(w.qnh/33.8639).toFixed(2)} inHg)`:""} &nbsp;·&nbsp; 시정 <b>${fmtVis(w.vis)}</b>${ob?` &nbsp;·&nbsp; 관측 <b>${ob.z}</b> (${ob.kst} KST) &nbsp;·&nbsp; <span class="${ob.old?"old":""}">${ob.age}${ob.old?" · 오래된 데이터":""}</span>`:""}</div>`:"";
-    return`<section class="ap"><div class="id"><b>${id}</b><span>${name}</span>${wh}${wx}</div><div class="rwys">${rh}</div>${w&&w.raw?`<div class="raw">${w.raw}</div>`:""}</section>`;
+    const use=rws.length>=2?`<div class="use">활주로 용도(눌러서 변경)${rws.flatMap(p=>ends(p)).map(e=>({e,t:stOf(id,e.n)})).sort((a,b)=>"LTS".indexOf(a.t)-"LTS".indexOf(b.t)).map(({e,t})=>{return`<button class="chip${t==="T"?" to":t==="S"?" sp":""}" data-k="${id}:${e.n}">${e.n} ${LAB[t]}</button>`}).join("")}</div>`:"";
+    return`<section class="ap"><div class="hd"><div class="hn"><b>${id}</b><span>${name}</span></div>${wh}</div><div class="rwys">${rh}</div>${wx}${w&&w.raw?`<div class="raw">${w.raw}</div>`:""}${use}</section>`;
   }).join("");
 }
 
@@ -264,7 +338,18 @@ async function load(){
 AP.forEach(a=>{const o=document.createElement("option");o.value=a[0];o.textContent=a[0]+" "+a[1];$("mAp").appendChild(o)});
 function setF(f,b){filter=f;["fAll","fKR","fJP"].forEach(i=>$(i).classList.remove("on"));$(b).classList.add("on");render()}
 $("fAll").onclick=()=>setF("ALL","fAll");$("fKR").onclick=()=>setF("KR","fKR");$("fJP").onclick=()=>setF("JP","fJP");
-$("sort").onchange=render;$("q").oninput=render;$("reload").onclick=load;
+function syncF(){
+  $("fIcao").classList.toggle("on",VF==="def"&&XF==="def");
+  [["vfDef","def"],["vfBad","bad"],["vfGood","good"]].forEach(([i,v])=>$(i).classList.toggle("on",VF===v));
+  [["xfDef","def"],["xfStrong","strong"],["xfWeak","weak"]].forEach(([i,v])=>$(i).classList.toggle("on",XF===v));
+}
+function setVF(v){VF=v;syncF();render()}
+function setXF(v){XF=v;syncF();render()}
+$("fIcao").onclick=()=>{VF="def";XF="def";syncF();render()};
+$("vfDef").onclick=()=>setVF("def");$("vfBad").onclick=()=>setVF("bad");$("vfGood").onclick=()=>setVF("good");
+$("xfDef").onclick=()=>setXF("def");$("xfStrong").onclick=()=>setXF("strong");$("xfWeak").onclick=()=>setXF("weak");$("rst").onclick=()=>{OV={};saveOV();render()};
+$("list").onclick=e=>{const m=e.target.closest(".more");if(m){const k=m.dataset.o;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);render();return}
+  const b=e.target.closest(".chip");if(!b)return;const k=b.dataset.k,x=k.split(":");OV[k]=NEXT[stOf(x[0],x[1])];saveOV();render()};$("q").oninput=render;$("reload").onclick=load;
 $("mApply").onclick=()=>{
   const d=$("mDir").value,s=$("mSpd").value;if(d===""||s==="")return;
   const old=W[$("mAp").value]||{};
